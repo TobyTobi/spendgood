@@ -32,11 +32,11 @@ function StatCard({ label, value, tip, change, invert, spark, sparkColor, childr
   label: string; value: React.ReactNode; tip: string; change?: number | null; invert?: boolean; spark?: number[]; sparkColor?: string; children?: React.ReactNode; tone?: string;
 }) {
   return (
-    <Card className="p-4">
+    <Card className="min-w-0 p-4">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{label}<InfoTip content={tip} label={`About ${label}`} /></div>
       <div className="mt-2 flex items-end justify-between gap-2">
-        <div className={cn('tabular text-xl font-semibold tracking-tight sm:text-2xl', tone)}>{value}</div>
-        {spark && <Sparkline values={spark} color={sparkColor} />}
+        <div className={cn('tabular min-w-0 whitespace-nowrap text-xl font-semibold tracking-tight', tone)}>{value}</div>
+        {spark && <div className="hidden shrink-0 sm:block"><Sparkline values={spark} color={sparkColor} /></div>}
       </div>
       <div className="mt-1.5 min-h-[18px]">{change !== undefined ? <Change value={change} invert={invert} /> : children}</div>
     </Card>
@@ -71,7 +71,7 @@ function Onboarding() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[112px]" />)}</div>
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[112px]" />)}</div>
       <div className="grid gap-6 lg:grid-cols-3"><Skeleton className="h-80 lg:col-span-2" /><Skeleton className="h-80" /></div>
       <div className="grid gap-6 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
     </div>
@@ -154,7 +154,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <section aria-label="Financial summary" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Financial summary" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Total balance" value={fmt(m.totalBalance)} tone={m.totalBalance < 0 ? 'text-negative' : undefined}
           tip={`Sum of current balances of all active ${currency} accounts (opening balance + recorded transactions). Accounts in other currencies are not converted.`}>
           {m.otherCurrencies.length > 0 ? (

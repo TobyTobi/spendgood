@@ -46,7 +46,7 @@ export function Amount({ cents, currency, type, className, signed = true }: {
 }
 
 export function Change({ value, invert = false, suffix = 'vs prev.' }: { value: number | null; invert?: boolean; suffix?: string }) {
-  if (value === null) return <span className="text-xs text-muted-foreground">No prior data</span>;
+  if (value === null) return <span className="text-xs text-muted-foreground">No prior period to compare</span>;
   const good = invert ? value < 0 : value > 0;
   const Icon = value === 0 ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight;
   return (

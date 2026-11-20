@@ -39,7 +39,7 @@ export function CashFlowChart({ data, currency, height = 280, showNet = true }: 
         <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
           <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: CHART.axis, fontSize: 11 }} />
-          <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: CHART.axis, fontSize: 11 }}
+          <YAxis tickLine={false} axisLine={false} width={80} tickMargin={4} tick={{ fill: CHART.axis, fontSize: 11 }}
             tickFormatter={(v: number) => formatMoney(Math.round(v * 100), currency, { compact: true })} />
           <Tooltip
             cursor={{ fill: 'hsl(var(--secondary))', opacity: 0.6 }}
@@ -56,7 +56,7 @@ export function CashFlowChart({ data, currency, height = 280, showNet = true }: 
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
           <Bar dataKey="incomeV" name="Income" fill={CHART.income} radius={[4, 4, 0, 0]} maxBarSize={28} />
           <Bar dataKey="expensesV" name="Expenses" fill={CHART.expenses} radius={[4, 4, 0, 0]} maxBarSize={28} />
-          {showNet && <Line dataKey="netV" name="Net cash flow" type="monotone" stroke={CHART.net} strokeWidth={2} dot={{ r: 2.5 }} />}
+          {showNet && <Line dataKey="netV" name="Net cash flow" type="linear" stroke={CHART.net} strokeWidth={2} dot={{ r: 3, fill: 'hsl(var(--card))', strokeWidth: 2 }} />}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
