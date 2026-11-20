@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens — light: white / light gray / dark navy / green accent */
+@layer base {
+  :root {
+    --background: 220 20% 97%;
+    --foreground: 218 45% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 218 45% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 45% 12%;
+    --primary: 218 50% 14%;          /* dark navy */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 94%;
+    --secondary-foreground: 218 45% 14%;
+    --muted: 220 16% 95%;
+    --muted-foreground: 218 12% 42%;
+    --accent: 152 60% 95%;
+    --accent-foreground: 154 64% 24%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --positive: 152 63% 33%;         /* green */
+    --negative: 0 70% 47%;           /* red */
+    --warning: 28 92% 46%;           /* orange */
+    --navy: 218 50% 14%;
+    --sidebar: 218 50% 12%;
+    --border: 220 14% 89%;
+    --input: 220 14% 85%;
+    --ring: 152 63% 36%;
+  }
+  .dark {
+    --background: 220 35% 7%;
+    --foreground: 210 25% 94%;
+    --card: 220 30% 10%;
+    --card-foreground: 210 25% 94%;
+    --popover: 220 30% 11%;
+    --popover-foreground: 210 25% 94%;
+    --primary: 152 55% 45%;
+    --primary-foreground: 220 40% 8%;
+    --secondary: 220 22% 16%;
+    --secondary-foreground: 210 25% 94%;
+    --muted: 220 22% 14%;
+    --muted-foreground: 218 14% 66%;
+    --accent: 152 40% 15%;
+    --accent-foreground: 152 60% 70%;
+    --destructive: 0 70% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --positive: 152 58% 52%;
+    --negative: 0 80% 66%;
+    --warning: 32 95% 58%;
+    --navy: 218 50% 14%;
+    --sidebar: 220 38% 6%;
+    --border: 220 20% 18%;
+    --input: 220 20% 24%;
+    --ring: 152 55% 45%;
+  }
+  * { @apply border-border; }
+  /* Native controls (select popups, date pickers, scrollbars) follow the active theme */
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+  /* Native <option> lists: explicit theme colours so text never matches its background */
+  select option,
+  select optgroup {
+    background-color: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+  }
+  select optgroup { font-weight: 600; color: hsl(var(--muted-foreground)); }
+  select option:disabled { color: hsl(var(--muted-foreground)); }
+  select option:checked { background-color: hsl(var(--secondary)); }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
+}
+
+@layer components {
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-muted;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, hsl(var(--background) / 0.6), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Print-friendly reports */
+@media print {
+  aside, header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; }
+  body { background: white !important; color: black !important; }
+  .print-break { break-inside: avoid; }
+  .shadow-card { box-shadow: none !important; }
+}
+
+.recharts-wrapper:focus, .recharts-surface:focus, .recharts-sector:focus { outline: none; }

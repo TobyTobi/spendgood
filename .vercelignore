@@ -1,0 +1,11 @@
+# Files Vercel never needs for building the website.
+# supabase/ contains SQL with your scheduler secret filled in; .env*.local holds local settings.
+supabase
+.env
+.env.*.local
+.env.local
+docs
+src/test
+node_modules
+dist
+.claude
