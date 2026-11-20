@@ -150,6 +150,8 @@ export interface RecurringTransaction {
   status: RecurringStatus;
   payment_method: string | null;
   notes: string | null;
+  /** Part payments already recorded against the current occurrence (reset when it is confirmed or skipped). */
+  paid_so_far?: Cents;
   is_demo: boolean;
 }
 export type RecurringInput = Omit<RecurringTransaction, 'id' | 'is_demo'> & { is_demo?: boolean };

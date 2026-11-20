@@ -70,6 +70,8 @@ export interface Repository {
   updateRecurring(id: string, patch: Partial<RecurringInput>): Promise<RecurringTransaction>;
   deleteRecurring(id: string): Promise<void>;
   completeRecurring(id: string, occurrence: ISODate, amount: number, nextDue: ISODate | null, date: ISODate): Promise<void>;
+  /** Record a part payment toward the current occurrence without advancing the schedule. */
+  payRecurringPart(id: string, occurrence: ISODate, amount: number, date: ISODate): Promise<void>;
 
   // notifications
   listNotifications(): Promise<AppNotification[]>;

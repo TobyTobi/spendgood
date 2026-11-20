@@ -400,7 +400,26 @@ export class LocalRepository implements Repository {
       });
       d.transactions.push(t);
       r.next_due_date = nextDue;
+      r.paid_so_far = 0;
       if (!nextDue) r.status = 'completed';
+    });
+  }
+  payRecurringPart(id: string, occurrence: ISODate, amount: number, date: ISODate) {
+    return this.tx((d) => {
+      const r = d.recurring.find((x) => x.id === id);
+      if (!r) throw new RepoError('Schedule not found');
+      if (r.status !== 'active' && r.status !== 'paused') throw new RepoError(`Schedule is ${r.status}`);
+      if (r.next_due_date !== occurrence) throw new RepoError('This payment is no longer the next one due. Refresh and try again.');
+      const paid = r.paid_so_far ?? 0;
+      if (!Number.isInteger(amount) || amount <= 0) throw new RepoError('Amount must be greater than zero');
+      if (paid + amount >= r.amount) throw new RepoError('A part payment must be less than the amount still owed. Use Paid in full instead.');
+      const t = this.buildTx(d, {
+        type: r.type, account_id: r.account_id, transfer_account_id: null, category_id: r.category_id, amount,
+        description: `${r.name} (part payment)`, date, payment_method: r.payment_method, notes: r.notes, recurring_id: r.id,
+        recurring_occurrence: null, is_demo: r.is_demo,
+      });
+      d.transactions.push(t);
+      r.paid_so_far = paid + amount;
     });
   }
 

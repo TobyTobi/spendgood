@@ -88,19 +88,44 @@ function ScheduleDialog({ schedule, onClose }: { schedule: RecurringTransaction 
 function ConfirmOccurrence({ r, onClose }: { r: RecurringTransaction; onClose: () => void }) {
   const core = useCoreData();
   const acc = core.accounts.find((a) => a.id === r.account_id);
-  const [amount, setAmount] = React.useState(toDecimalString(r.amount));
+  const cur = acc?.currency ?? 'USD';
+  const paid = r.paid_so_far ?? 0;
+  const remaining = r.amount - paid > 0 ? r.amount - paid : r.amount;
+  const [mode, setMode] = React.useState<'full' | 'part'>('full');
+  const [amount, setAmount] = React.useState(toDecimalString(remaining));
   const [date, setDate] = React.useState(r.next_due_date && r.next_due_date <= todayISO() ? r.next_due_date : todayISO());
   const cents = parseMoney(amount);
   const next = r.next_due_date ? nextOccurrenceAfter(r.start_date, r.frequency, r.next_due_date, r.end_date) : null;
-  const save = useAction(() => repo.completeRecurring(r.id, r.next_due_date!, cents!, next, date), { success: `${r.name} recorded as a transaction`, onSuccess: onClose });
+  const partTooBig = mode === 'part' && cents !== null && cents >= remaining;
+  const invalid = !cents || cents <= 0 || partTooBig;
+  const switchMode = (m: 'full' | 'part') => { setMode(m); setAmount(m === 'full' ? toDecimalString(remaining) : ''); };
+  const save = useAction(
+    () => mode === 'full' ? repo.completeRecurring(r.id, r.next_due_date!, cents!, next, date) : repo.payRecurringPart(r.id, r.next_due_date!, cents!, date),
+    { success: mode === 'full' ? `${r.name} recorded as a transaction` : `Part payment of ${formatMoney(cents ?? 0, cur)} recorded. ${formatMoney(remaining - (cents ?? 0), cur)} still owed`, onSuccess: onClose },
+  );
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Confirm ${r.name}`} description={`Due ${formatDate(r.next_due_date)}. This creates a ${r.type} transaction and advances the schedule.`}
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!cents || cents <= 0} loading={save.isPending} onClick={() => save.mutate(undefined)}><Check /> Record transaction</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={`Actual amount (${acc?.currency ?? ''})`} htmlFor="co-amt" error={amount && (!cents || cents <= 0) ? 'Enter a valid amount' : undefined}><Input id="co-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label="Transaction date" htmlFor="co-date"><Input id="co-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Confirm ${r.name}`} description={`Due ${formatDate(r.next_due_date)}. Pay it in full, or record a part payment and pay the rest before the due date.`}
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={invalid} loading={save.isPending} onClick={() => save.mutate(undefined)}><Check /> {mode === 'full' ? 'Record transaction' : 'Record part payment'}</Button></>}>
+      <div className="space-y-4">
+        <Segmented label="Payment type" value={mode} onChange={switchMode} options={[{ value: 'full', label: paid > 0 ? 'Pay the rest' : 'Paid in full' }, { value: 'part', label: 'Part payment' }]} />
+        <div className="grid grid-cols-3 gap-2 rounded-lg bg-secondary/60 p-3 text-center">
+          <div><p className="text-[11px] text-muted-foreground">Scheduled</p><p className="tabular text-sm font-semibold">{formatMoney(r.amount, cur)}</p></div>
+          <div><p className="text-[11px] text-muted-foreground">Paid so far</p><p className="tabular text-sm font-semibold">{formatMoney(paid, cur)}</p></div>
+          <div><p className="text-[11px] text-muted-foreground">Still owed</p><p className="tabular text-sm font-semibold">{formatMoney(remaining, cur)}</p></div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={mode === 'part' ? `Amount paid now (${cur})` : `Actual amount (${cur})`} htmlFor="co-amt"
+            error={partTooBig ? `Must be less than ${formatMoney(remaining, cur)}. Choose Paid in full instead.` : amount && (!cents || cents <= 0) ? 'Enter a valid amount' : undefined}>
+            <Input id="co-amt" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <Field label="Transaction date" htmlFor="co-date"><Input id="co-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        </div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Next due after this: {next ? formatDate(next) : 'none — the schedule will be marked completed'}.</p>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {mode === 'part'
+          ? `This records a ${r.type} transaction now. ${cents && !partTooBig ? `${formatMoney(remaining - cents, cur)} will still be owed by ` : 'The remainder stays owed until '}${formatDate(r.next_due_date)}, and the schedule stays due.`
+          : `Next due after this: ${next ? formatDate(next) : 'none — the schedule will be marked completed'}.`}
+      </p>
     </Dialog>
   );
 }
@@ -121,7 +146,7 @@ export default function Recurring() {
   const del = useAction((id: string) => repo.deleteRecurring(id), { success: 'Schedule deleted', onSuccess: () => setDeleting(null) });
   const skip = (r: RecurringTransaction) => {
     const next = r.next_due_date ? nextOccurrenceAfter(r.start_date, r.frequency, r.next_due_date, r.end_date) : null;
-    update.mutate({ r, patch: { next_due_date: next, status: next ? r.status : 'completed' }, msg: next ? `Skipped — next due ${formatDate(next, prefs.date_format)}` : 'Schedule completed' });
+    update.mutate({ r, patch: { next_due_date: next, status: next ? r.status : 'completed', ...(r.paid_so_far ? { paid_so_far: 0 } : {}) }, msg: next ? `Skipped — next due ${formatDate(next, prefs.date_format)}` : 'Schedule completed' });
   };
 
   const horizon = toISO(addDays(fromISO(today), 30));
@@ -146,7 +171,7 @@ export default function Recurring() {
       <PageHeader title="Recurring Transactions" description="Salaries, rent, bills and subscriptions on a schedule." actions={<Button onClick={() => setEditing('new')} disabled={!core.accounts.length}><Plus /> New schedule</Button>} />
       <div className="mb-6 flex gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-        <p><strong>Manual confirmation required.</strong> Automatic background processing is not configured, so scheduled transactions are never posted on their own. When a payment happens, press <em>Confirm</em> to record it — each occurrence can only be recorded once.</p>
+        <p><strong>Manual confirmation required.</strong> Automatic background processing is not configured, so scheduled transactions are never posted on their own. When a payment happens, press <em>Confirm</em> to record it. If you can only pay some of it now, choose <em>Part payment</em>, then pay the rest before the due date. Each occurrence can only be fully recorded once.</p>
       </div>
 
       {core.isLoading ? <Skeleton className="h-96" /> : core.recurring.length === 0 ? (
@@ -179,7 +204,10 @@ export default function Recurring() {
                         <p className="truncate text-sm font-medium">{r.name}</p>
                         <p className="text-xs text-muted-foreground">{days < 0 ? `Overdue by ${-days} day${days === -1 ? '' : 's'}` : days === 0 ? 'Due today' : `In ${days} day${days === 1 ? '' : 's'}`}</p>
                       </div>
-                      <span className={cn('tabular text-sm font-medium', r.type === 'income' && 'text-positive')}>{formatMoney(r.amount, acc?.currency ?? 'USD', { signed: r.type === 'income' })}</span>
+                      <span className="text-right">
+                        <span className={cn('tabular block text-sm font-medium', r.type === 'income' && 'text-positive')}>{formatMoney(first && r.paid_so_far ? r.amount - r.paid_so_far : r.amount, acc?.currency ?? 'USD', { signed: r.type === 'income' })}</span>
+                        {first && !!r.paid_so_far && <span className="block text-[11px] text-muted-foreground">{formatMoney(r.paid_so_far, acc?.currency ?? 'USD')} paid</span>}
+                      </span>
                       {first && days <= 3 && r.status === 'active' && <Button size="sm" variant="outline" onClick={() => setConfirming(r)}>Confirm</Button>}
                     </div>
                   );
@@ -208,13 +236,14 @@ export default function Recurring() {
                     </div>
                     <div className="hidden text-right sm:block">
                       <p className={cn('tabular text-sm font-medium', r.type === 'income' && 'text-positive')}>{formatMoney(r.amount, acc?.currency ?? 'USD', { signed: r.type === 'income' })}</p>
+                      {!!r.paid_so_far && <p className="text-[11px] text-warning">{formatMoney(r.paid_so_far, acc?.currency ?? 'USD')} paid · {formatMoney(Math.max(r.amount - r.paid_so_far, 0), acc?.currency ?? 'USD')} left</p>}
                       <Badge tone={STATUS_TONE[r.status]} className="capitalize">{r.status}</Badge>
                     </div>
                     {r.status === 'active' && due && <Button size="sm" variant="outline" className="hidden md:inline-flex" onClick={() => setConfirming(r)}><Check /> Confirm</Button>}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${r.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        {(r.status === 'active' || r.status === 'paused') && due && <DropdownMenuItem onSelect={() => setConfirming(r)}><Check /> Confirm next occurrence</DropdownMenuItem>}
+                        {(r.status === 'active' || r.status === 'paused') && due && <DropdownMenuItem onSelect={() => setConfirming(r)}><Check /> Pay or part-pay next occurrence</DropdownMenuItem>}
                         {(r.status === 'active' || r.status === 'paused') && due && <DropdownMenuItem onSelect={() => skip(r)}><SkipForward /> Skip next occurrence</DropdownMenuItem>}
                         <DropdownMenuItem onSelect={() => setEditing(r)}><Pencil /> Edit</DropdownMenuItem>
                         {r.status === 'active' && <DropdownMenuItem onSelect={() => update.mutate({ r, patch: { status: 'paused' }, msg: 'Schedule paused' })}><Pause /> Pause</DropdownMenuItem>}

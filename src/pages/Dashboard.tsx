@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 const PERIODS: { value: DashboardPeriod; label: string }[] = [
   { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'quarter', label: 'Quarter' }, { value: 'year', label: 'Year' },
 ];
-const SERIES_COUNT: Record<Granularity, number> = { week: 12, month: 6, quarter: 6, year: 4 };
+const SERIES_COUNT: Record<Granularity, number> = { day: 14, week: 12, month: 6, quarter: 6, year: 4 };
 
 function StatCard({ label, value, tip, change, invert, children, tone }: {
   label: string; value: React.ReactNode; tip: string; change?: number | null; invert?: boolean; children?: React.ReactNode; tone?: string;
@@ -186,7 +186,7 @@ export default function Dashboard() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <div><CardTitle>Income vs expenses</CardTitle><CardDescription>Net cash flow shown as a line</CardDescription></div>
-            <Segmented label="Chart granularity" value={gran} onChange={setGran} options={[{ value: 'week', label: 'W' }, { value: 'month', label: 'M' }, { value: 'quarter', label: 'Q' }, { value: 'year', label: 'Y' }]} />
+            <Segmented label="Chart granularity" value={gran} onChange={setGran} options={[{ value: 'day', label: 'D' }, { value: 'week', label: 'W' }, { value: 'month', label: 'M' }, { value: 'quarter', label: 'Q' }, { value: 'year', label: 'Y' }]} />
           </CardHeader>
           <CardContent>
             {series.every((x) => x.income === 0 && x.expenses === 0)

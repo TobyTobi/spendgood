@@ -16,7 +16,7 @@ import { buildDemoData } from './demo';
 import { todayISO } from '@/lib/dates';
 import { DEFAULT_PREFERENCES } from './defaults';
 
-const MONEY_FIELDS = ['opening_balance', 'amount', 'target_amount'] as const;
+const MONEY_FIELDS = ['opening_balance', 'amount', 'target_amount', 'paid_so_far'] as const;
 
 function fromDb<T>(row: Record<string, unknown>): T {
   const out: Record<string, unknown> = { ...row };
@@ -285,6 +285,12 @@ export class SupabaseRepository implements Repository {
   createRecurring(input: RecurringInput) { return this.insert<RecurringTransaction>('recurring_transactions', input); }
   updateRecurring(id: string, patch: Partial<RecurringInput>) { return this.update<RecurringTransaction>('recurring_transactions', id, patch); }
   deleteRecurring(id: string) { return this.remove('recurring_transactions', id); }
+  async payRecurringPart(id: string, occurrence: ISODate, amount: number, date: ISODate) {
+    const { error } = await this.client.rpc('pay_recurring_part', {
+      p_recurring_id: id, p_occurrence: occurrence, p_amount: toDecimalString(amount), p_date: date,
+    });
+    if (error) fail(error);
+  }
   async completeRecurring(id: string, occurrence: ISODate, amount: number, nextDue: ISODate | null, date: ISODate) {
     const { error } = await this.client.rpc('complete_recurring', {
       p_recurring_id: id, p_occurrence: occurrence, p_amount: toDecimalString(amount), p_next_due: nextDue, p_date: date,

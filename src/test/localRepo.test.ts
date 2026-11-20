@@ -212,3 +212,24 @@ describe('notifications and demo data', () => {
     await expect(repo.signIn('alice@example.test', 'password123')).rejects.toThrow();
   });
 });
+
+describe('recurring part payments', () => {
+  it('records part payments without advancing, then the final payment resets the counter', async () => {
+    const { checking, groceries } = await setup();
+    const r = await repo.createRecurring({ name: 'Rent', amount: 10000, type: 'expense', category_id: groceries.id, account_id: checking.id, frequency: 'monthly', start_date: '2026-11-01', end_date: null, next_due_date: '2026-11-01', status: 'active', payment_method: null, notes: null });
+    await repo.payRecurringPart(r.id, '2026-11-01', 4000, '2026-11-01');
+    let cur = (await repo.listRecurring())[0];
+    expect(cur.paid_so_far).toBe(4000);
+    expect(cur.next_due_date).toBe('2026-11-01');
+    await expect(repo.payRecurringPart(r.id, '2026-11-01', 6000, '2026-11-02')).rejects.toThrow('less than');
+    await expect(repo.payRecurringPart(r.id, '2026-12-01', 100, '2026-11-02')).rejects.toThrow('no longer');
+    await repo.payRecurringPart(r.id, '2026-11-01', 3000, '2026-11-05');
+    await repo.completeRecurring(r.id, '2026-11-01', 3000, '2026-12-01', '2026-11-10');
+    cur = (await repo.listRecurring())[0];
+    expect(cur.paid_so_far).toBe(0);
+    expect(cur.next_due_date).toBe('2026-12-01');
+    const txs = await repo.listTransactions();
+    expect(txs).toHaveLength(3);
+    expect(txs.reduce((a, t) => a + t.amount, 0)).toBe(10000);
+  });
+});

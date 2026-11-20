@@ -2,7 +2,7 @@
  * Financial business logic. Pure functions, no React, no I/O — fully unit tested.
  * All amounts are integer cents. See docs/CALCULATIONS.md for the rules.
  */
-import { addMonths, addWeeks, differenceInCalendarMonths, differenceInCalendarWeeks, endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, startOfMonth, startOfQuarter, startOfWeek, startOfYear, subDays } from 'date-fns';
+import { addDays, addMonths, addWeeks, differenceInCalendarMonths, differenceInCalendarWeeks, endOfDay, endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, startOfDay, startOfMonth, startOfQuarter, startOfWeek, startOfYear, subDays } from 'date-fns';
 import type {
   Account, Budget, Category, Cents, Contribution, ISODate, RecurringTransaction, SavingsGoal, Transaction,
 } from '@/data/types';
@@ -146,7 +146,7 @@ export function largestExpenses(txs: Transaction[], f: Filter = {}, n = 10): Tra
 // Time series
 // ---------------------------------------------------------------------------
 
-export type Granularity = 'week' | 'month' | 'quarter' | 'year';
+export type Granularity = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export interface SeriesPoint {
   key: string;
@@ -159,22 +159,24 @@ export interface SeriesPoint {
 }
 
 function bucketStart(d: Date, g: Granularity, weekStartsOn: 0 | 1): Date {
-  return g === 'week' ? startOfWeek(d, { weekStartsOn })
+  return g === 'day' ? startOfDay(d)
+    : g === 'week' ? startOfWeek(d, { weekStartsOn })
     : g === 'month' ? startOfMonth(d)
     : g === 'quarter' ? startOfQuarter(d)
     : startOfYear(d);
 }
 function bucketEnd(d: Date, g: Granularity, weekStartsOn: 0 | 1): Date {
-  return g === 'week' ? endOfWeek(d, { weekStartsOn })
+  return g === 'day' ? endOfDay(d)
+    : g === 'week' ? endOfWeek(d, { weekStartsOn })
     : g === 'month' ? endOfMonth(d)
     : g === 'quarter' ? endOfQuarter(d)
     : endOfYear(d);
 }
 function step(d: Date, g: Granularity, n: number): Date {
-  return g === 'week' ? addWeeks(d, n) : g === 'month' ? addMonths(d, n) : g === 'quarter' ? addMonths(d, 3 * n) : addMonths(d, 12 * n);
+  return g === 'day' ? addDays(d, n) : g === 'week' ? addWeeks(d, n) : g === 'month' ? addMonths(d, n) : g === 'quarter' ? addMonths(d, 3 * n) : addMonths(d, 12 * n);
 }
 function bucketLabel(d: Date, g: Granularity): string {
-  return g === 'week' ? format(d, 'MMM d') : g === 'month' ? format(d, 'MMM yy') : g === 'quarter' ? `Q${Math.floor(d.getMonth() / 3) + 1} ${format(d, 'yy')}` : format(d, 'yyyy');
+  return g === 'day' ? format(d, 'EEE d') : g === 'week' ? format(d, 'MMM d') : g === 'month' ? format(d, 'MMM yy') : g === 'quarter' ? `Q${Math.floor(d.getMonth() / 3) + 1} ${format(d, 'yy')}` : format(d, 'yyyy');
 }
 
 /** Buckets ending at the period containing `ref`, `count` buckets long. */
