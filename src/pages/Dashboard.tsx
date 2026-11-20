@@ -19,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, Progress, Se
 import { Button } from '@/components/ui/button';
 import { InfoTip, Segmented } from '@/components/ui/menu';
 import { Change, DemoBadge, EmptyState, ErrorState } from '@/components/shared';
-import { CashFlowChart, DonutChart, Sparkline, CHART } from '@/components/shared/charts';
+import { CashFlowChart, DonutChart } from '@/components/shared/charts';
 import { BudgetBar, TransactionRow } from '@/features/common';
 import { cn } from '@/lib/utils';
 
@@ -28,15 +28,14 @@ const PERIODS: { value: DashboardPeriod; label: string }[] = [
 ];
 const SERIES_COUNT: Record<Granularity, number> = { week: 12, month: 6, quarter: 6, year: 4 };
 
-function StatCard({ label, value, tip, change, invert, spark, sparkColor, children, tone }: {
-  label: string; value: React.ReactNode; tip: string; change?: number | null; invert?: boolean; spark?: number[]; sparkColor?: string; children?: React.ReactNode; tone?: string;
+function StatCard({ label, value, tip, change, invert, children, tone }: {
+  label: string; value: React.ReactNode; tip: string; change?: number | null; invert?: boolean; children?: React.ReactNode; tone?: string;
 }) {
   return (
     <Card className="min-w-0 p-4">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{label}<InfoTip content={tip} label={`About ${label}`} /></div>
       <div className="mt-2 flex items-end justify-between gap-2">
         <div className={cn('tabular min-w-0 whitespace-nowrap text-xl font-semibold tracking-tight', tone)}>{value}</div>
-        {spark && <div className="hidden shrink-0 sm:block"><Sparkline values={spark} color={sparkColor} /></div>}
       </div>
       <div className="mt-1.5 min-h-[18px]">{change !== undefined ? <Change value={change} invert={invert} /> : children}</div>
     </Card>
@@ -101,7 +100,6 @@ export default function Dashboard() {
     const p = summarize(core.transactions, { range: prev, accountIds: ids });
     const balances = computeAccountBalances(core.accounts, core.transactions);
     const totalBalance = core.accounts.filter((a) => !a.is_archived && a.currency === currency).reduce((acc, a) => acc + (balances.get(a.id) ?? 0), 0);
-    const spark = cashFlowSeries(core.transactions, period, 6, { accountIds: ids, weekStartsOn: ws });
     const progresses = core.budgets.filter((b) => b.currency === currency).map((b) => budgetProgress(b, core.transactions, core.accounts, today));
     const bt = budgetTotals(progresses);
     const byCat = expensesByCategory(core.transactions, { range: cur, accountIds: ids }).filter((c) => c.amount > 0);
@@ -109,7 +107,7 @@ export default function Dashboard() {
       currency: c,
       total: core.accounts.filter((a) => !a.is_archived && a.currency === c).reduce((acc, a) => acc + (balances.get(a.id) ?? 0), 0),
     }));
-    return { ids, cur, prev, s, p, totalBalance, spark, progresses, bt, byCat, otherCurrencies };
+    return { ids, cur, prev, s, p, totalBalance, progresses, bt, byCat, otherCurrencies };
   }, [core.accounts, core.transactions, core.budgets, currency, period, ws, today]);
 
   const series = React.useMemo(
@@ -161,12 +159,12 @@ export default function Dashboard() {
             <span className="text-xs text-muted-foreground">+ {m.otherCurrencies.map((o) => formatMoney(o.total, o.currency)).join(', ')} (not converted)</span>
           ) : <span className="text-xs text-muted-foreground">{core.accounts.filter((a) => !a.is_archived && a.currency === currency).length} accounts</span>}
         </StatCard>
-        <StatCard label="Income" value={fmt(s.income)} change={percentChange(s.income, p.income)} spark={m.spark.map((x) => x.income)}
+        <StatCard label="Income" value={fmt(s.income)} change={percentChange(s.income, p.income)}
           tip="Sum of income transactions in the selected period. Transfers are excluded." />
-        <StatCard label="Expenses" value={fmt(s.expenses)} change={percentChange(s.expenses, p.expenses)} invert spark={m.spark.map((x) => x.expenses)} sparkColor={CHART.expenses}
+        <StatCard label="Expenses" value={fmt(s.expenses)} change={percentChange(s.expenses, p.expenses)} invert
           tip="Sum of expenses minus refunds in the selected period. Transfers are excluded." />
         <StatCard label="Net cash flow" value={formatMoney(s.net, currency, { signed: true })} tone={s.net < 0 ? 'text-negative' : 'text-positive'}
-          change={percentChange(s.net, p.net)} spark={m.spark.map((x) => x.net)} sparkColor="hsl(var(--foreground))"
+          change={percentChange(s.net, p.net)}
           tip="Income minus expenses for the selected period." />
         <StatCard label="Savings rate" value={s.savingsRate === null ? '—' : `${s.savingsRate.toFixed(1)}%`}
           tip="(Income − Expenses) ÷ Income × 100. Not shown when there is no income in the period.">
